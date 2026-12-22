@@ -422,6 +422,22 @@ import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebase
   var spotById = {};
   var els = {};
   var boardEl = document.getElementById("board");
+  var noteTooltip = document.createElement("div");
+noteTooltip.style.position = "fixed";
+noteTooltip.style.display = "none";
+noteTooltip.style.zIndex = "99999";
+noteTooltip.style.maxWidth = "260px";
+noteTooltip.style.padding = "10px 14px";
+noteTooltip.style.background = "#252932";
+noteTooltip.style.color = "#ffffff";
+noteTooltip.style.border = "1px solid #555d6b";
+noteTooltip.style.borderRadius = "9px";
+noteTooltip.style.boxShadow = "0 5px 18px rgba(0,0,0,0.5)";
+noteTooltip.style.fontSize = "13px";
+noteTooltip.style.lineHeight = "1.5";
+noteTooltip.style.pointerEvents = "none";
+noteTooltip.style.whiteSpace = "normal";
+document.body.appendChild(noteTooltip);
 
   function mk(id, row, col, half) {
     var b = document.createElement("button");
@@ -433,6 +449,42 @@ import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebase
     spotById[id] = s;
     els[id] = b;
     b.addEventListener("click", function () { onSpot(id); });
+    b.addEventListener("mouseenter", function (ev) {
+  var carData = cars[id];
+
+  if (!carData || !carData.note || !carData.note.trim()) return;
+
+  noteTooltip.textContent = "Megjegyzés: " + carData.note;
+  noteTooltip.style.display = "block";
+
+  noteTooltip.style.left = Math.min(
+    ev.clientX + 14,
+    window.innerWidth - 280
+  ) + "px";
+
+  noteTooltip.style.top = Math.min(
+    ev.clientY + 14,
+    window.innerHeight - 100
+  ) + "px";
+});
+
+b.addEventListener("mousemove", function (ev) {
+  if (noteTooltip.style.display === "none") return;
+
+  noteTooltip.style.left = Math.min(
+    ev.clientX + 14,
+    window.innerWidth - 280
+  ) + "px";
+
+  noteTooltip.style.top = Math.min(
+    ev.clientY + 14,
+    window.innerHeight - 100
+  ) + "px";
+});
+
+b.addEventListener("mouseleave", function () {
+  noteTooltip.style.display = "none";
+});
     return b;
   }
   function label(cls, text) {
