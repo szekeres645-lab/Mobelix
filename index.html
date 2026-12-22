@@ -506,7 +506,12 @@ import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebase
       var num = parseInt(c.num, 10);
       if (!(num >= 1 && num <= 200)) num = 0;
       var color = colorByKey[c.color] ? c.color : "";
-      out[id] = { model: c.model, num: num, color: color };
+     out[id] = {
+  model: c.model,
+  num: num,
+  color: color,
+  note: typeof c.note === "string" ? c.note.slice(0, 500) : ""
+};
     });
     return out;
   }
@@ -742,6 +747,34 @@ import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebase
   var selModel = document.getElementById("selModel");
   var selNum = document.getElementById("selNum");
   var selColor = document.getElementById("selColor");
+  var noteWrap = document.createElement("div");
+noteWrap.style.marginTop = "12px";
+
+var noteLabel = document.createElement("label");
+noteLabel.htmlFor = "carNote";
+noteLabel.textContent = "Megjegyzés (nem kötelező)";
+noteLabel.style.display = "block";
+noteLabel.style.marginBottom = "6px";
+
+var noteInput = document.createElement("textarea");
+noteInput.id = "carNote";
+noteInput.rows = 3;
+noteInput.maxLength = 500;
+noteInput.placeholder = "Pl. akksi lemerült, szervizes autó…";
+noteInput.style.width = "100%";
+noteInput.style.boxSizing = "border-box";
+noteInput.style.resize = "vertical";
+noteInput.style.padding = "10px 12px";
+noteInput.style.borderRadius = "10px";
+noteInput.style.border = "1px solid #444";
+noteInput.style.background = "#17191d";
+noteInput.style.color = "#fff";
+noteInput.style.font = "inherit";
+
+noteWrap.appendChild(noteLabel);
+noteWrap.appendChild(noteInput);
+
+selColor.insertAdjacentElement("afterend", noteWrap);
   var swatch = document.getElementById("swatch");
   var numNote = document.getElementById("numNote");
   var btnDlgDelete = document.getElementById("btnDlgDelete");
@@ -791,6 +824,7 @@ import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebase
     selModel.value = existing ? existing.model : "";
     selNum.value = existing && existing.num ? String(existing.num) : "";
     selColor.value = existing ? existing.color : "";
+    noteInput.value = existing && existing.note ? existing.note : "";
     updateSwatch();
     updateNumNote();
     btnDlgDelete.hidden = !existing;
@@ -816,11 +850,12 @@ import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebase
       selModel.focus();
       return;
     }
-    cars[dlgSpot] = {
-      model: selModel.value,
-      num: parseInt(selNum.value, 10) || 0,
-      color: selColor.value
-    };
+   cars[dlgSpot] = {
+  model: selModel.value,
+  num: parseInt(selNum.value, 10) || 0,
+  color: selColor.value,
+  note: noteInput.value.trim().slice(0, 500)
+};
     if (selected === dlgSpot) selected = null;
     closeDialog();
     paint();
