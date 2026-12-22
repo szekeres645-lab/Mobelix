@@ -799,6 +799,41 @@ b.addEventListener("mouseleave", function () {
   var selModel = document.getElementById("selModel");
   var selNum = document.getElementById("selNum");
   var selColor = document.getElementById("selColor");
+  // Kézzel beírható számmező
+var numInputWrap = document.createElement("div");
+numInputWrap.style.marginTop = "8px";
+
+var numInputLabel = document.createElement("label");
+numInputLabel.textContent = "Vagy írd be kézzel a számot (1–200)";
+numInputLabel.style.display = "block";
+numInputLabel.style.marginBottom = "6px";
+
+var numInput = document.createElement("input");
+numInput.type = "number";
+numInput.min = "1";
+numInput.max = "200";
+numInput.step = "1";
+numInput.placeholder = "Szám beírása...";
+numInput.style.width = "100%";
+numInput.style.boxSizing = "border-box";
+numInput.style.padding = "10px 12px";
+numInput.style.borderRadius = "10px";
+
+numInputWrap.appendChild(numInputLabel);
+numInputWrap.appendChild(numInput);
+
+selNum.insertAdjacentElement("afterend", numInputWrap);
+
+// A két mező szinkronizálása
+selNum.addEventListener("change", function () {
+  if (selNum.value) numInput.value = "";
+  updateNumNote();
+});
+
+numInput.addEventListener("input", function () {
+  if (numInput.value) selNum.value = "";
+  updateNumNote();
+});
   var noteWrap = document.createElement("div");
 noteWrap.style.marginTop = "12px";
 
@@ -851,12 +886,12 @@ selColor.insertAdjacentElement("afterend", noteWrap);
     swatch.classList.toggle("none", !color);
     swatch.style.background = color ? color.hex : "transparent";
   }
-  function updateNumNote() {
-    var n = parseInt(selNum.value, 10);
-    var used = n ? usedNumbers(dlgSpot)[n] : false;
-    numNote.hidden = !used;
-    numNote.textContent = used ? "A(z) " + n + ". szám már szerepel a térképen." : "";
-  }
+ function updateNumNote() {
+  var n = parseInt(numInput.value || selNum.value, 10);
+  var used = n ? usedNumbers(dlgSpot)[n] : false;
+  numNote.hidden = !used;
+  numNote.textContent = used ? "A(z) " + n + ". szám már szerepel a térképen." : "";
+}
   function openDialog(id) {
     dlgSpot = id;
     var existing = cars[id];
@@ -904,7 +939,7 @@ selColor.insertAdjacentElement("afterend", noteWrap);
     }
    cars[dlgSpot] = {
   model: selModel.value,
-  num: parseInt(selNum.value, 10) || 0,
+num: parseInt(numInput.value || selNum.value, 10) || 0,
   color: selColor.value,
   note: noteInput.value.trim().slice(0, 500)
 };
