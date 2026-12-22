@@ -1,395 +1,19 @@
-<!doctype html>
-<html lang="hu">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>[hidden]{display:none!important}html{background:#000}</style>
-</head>
-<body>
-<title>Möbelix</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
-<style>
-  /* Layout: one 15-column grid. Rows 1-4 are full, row 5 has columns 1-3, rows 6-9 have column 3 (the strip)
-     and columns 5-15 (the lower block). Three small bays sit left of row 1. Black ground, white bays. */
-  :root {
-    --bg: #000000;
-    --spot: #f3f3ef;
-    --spot-hover: #cdd5e6;
-    --spot-move: #ffe39a;
-    --car: #1f5fe0;
-    --car-fg: #ffffff;
-    --sel: #ffc933;
-    --panel: #14171d;
-    --panel-line: #2b303a;
-    --field: #0d0f13;
-    --fg: #eef0f3;
-    --muted: #98a0ad;
-    --danger: #ff7066;
-    --font-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
-    --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
-    color-scheme: dark;
-  }
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: var(--font-body);
-    font-size: 16px;
-    padding-block: 20px 120px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-  }
-
-  .page { max-width: 1240px; margin: 0 auto; }
-
-  .top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px 24px;
-  }
-  .top > * { min-width: 0; }
-
-  h1 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: clamp(38px, 9vw, 54px);
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .hint {
-    margin: 10px 0 0;
-    max-width: 52ch;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.45;
-  }
-
-  .meta { text-align: right; }
-  .count {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 22px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-  }
-  .count strong { font-size: 34px; font-weight: 700; color: var(--fg); }
-  .status { margin-top: 2px; min-height: 18px; color: var(--muted); font-size: 13px; }
-  .status.error { color: var(--danger); }
-  .tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-  .zlabel { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; }
-  .zbtn { min-width: 44px; padding: 8px 12px; font-size: 20px; line-height: 1; }
-  .zbtn:disabled { opacity: 0.35; cursor: default; }
-
-  .wrap { margin: 20px auto 0; }
-  .scroller { overflow-x: auto; padding-bottom: 10px; }
-
-  .board {
-    --cw: 56px;
-    --rowh: calc(var(--cw) * 1.3);
-    display: grid;
-    gap: 3px;
-    width: max-content;
-    margin: 0 auto;
-    grid-template-columns: calc(var(--cw) * 0.8) var(--cw) repeat(15, var(--cw));
-    grid-template-rows: 36px repeat(9, var(--rowh)) 44px;
-  }
-
-  .lotname {
-    grid-row: 1;
-    grid-column: 3 / span 15;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid var(--panel-line);
-    border-radius: 2px;
-    color: var(--muted);
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 20px;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-  }
-  .gate {
-    grid-row: 11;
-    grid-column: 3 / span 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-  }
-  .xa { grid-row: 2; grid-column: 1; }
-  .xstack { grid-row: 2; grid-column: 2; display: flex; flex-direction: column; gap: 3px; min-height: 0; }
-  .xstack .spot { flex: 1 1 0; min-height: 0; }
-
-  .spot {
-    position: relative;
-    min-width: 0;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 2px;
-    background: var(--spot);
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .spot:hover { background: var(--spot-hover); }
-  .spot:focus-visible { outline: 3px solid var(--sel); outline-offset: 1px; z-index: 2; }
-  .spot.sel { outline: 3px solid var(--sel); outline-offset: 1px; z-index: 2; }
-  .moving .spot:not(.sel):hover { background: var(--spot-move); }
-  .wrap.ro .spot { cursor: default; }
-  .wrap.ro .spot:hover { background: var(--spot); }
-
-  .car {
-    position: absolute;
-    inset: 4px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    padding: 2px 2px 7px;
-    overflow: hidden;
-    border-radius: 3px;
-    background: var(--car);
-    color: var(--car-fg);
-    line-height: 1;
-    text-align: center;
-  }
-  .num {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 17px;
-    font-size: max(14px, calc(var(--cw) * 0.3));
-    letter-spacing: 0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-  .mdl {
-    max-width: 100%;
-    font-weight: 600;
-    font-size: 10px;
-    font-size: max(9.5px, calc(var(--cw) * 0.17));
-    line-height: 1.05;
-    overflow-wrap: anywhere;
-  }
-  .stripe {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 6px;
-    background: var(--c, transparent);
-    border-top: 1.5px solid rgba(255, 255, 255, 0.92);
-  }
-  .tiny .car.hasnum .mdl { display: none; }
-  .tiny .num { font-size: 12px; }
-  .half .car { inset: 3px; padding: 1px 1px 6px; }
-  .half .num { font-size: 13px; font-size: max(12px, calc(var(--cw) * 0.22)); }
-  .half .mdl { font-size: 8.5px; font-size: max(8.5px, calc(var(--cw) * 0.14)); }
-
-  .bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
-    background: var(--panel);
-    border-top: 1px solid var(--panel-line);
-    padding-top: 12px;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-  }
-  .bar-text { min-width: 0; display: grid; gap: 2px; }
-  .bar-title { font-family: var(--font-display); font-weight: 700; font-size: 24px; letter-spacing: 0.03em; }
-  .bar-hint { color: var(--muted); font-size: 14px; }
-  .bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-  .btn {
-    min-height: 42px;
-    padding: 9px 16px;
-    border: 1px solid var(--panel-line);
-    border-radius: 6px;
-    background: #20242c;
-    color: var(--fg);
-    font: 600 15px var(--font-body);
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .btn:hover { background: #2a2f39; }
-  .btn:focus-visible { outline: 3px solid var(--sel); outline-offset: 2px; }
-  .btn.primary { background: var(--car); border-color: var(--car); color: #fff; }
-  .btn.primary:hover { background: #2c6cf0; }
-  .btn.danger { color: var(--danger); }
-  .btn.danger.armed { background: var(--danger); border-color: var(--danger); color: #000; }
-
-  .overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgba(0, 0, 0, 0.72);
-  }
-  .dlg {
-    width: min(420px, 100%);
-    max-height: 100%;
-    overflow: auto;
-    padding: 22px;
-    border: 1px solid var(--panel-line);
-    border-radius: 10px;
-    background: var(--panel);
-  }
-  .dlg h2 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 28px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-  .where { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-  .field { display: grid; gap: 6px; margin-top: 16px; }
-  .field > label {
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-  }
-  select {
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid #3a404c;
-    border-radius: 6px;
-    background: var(--field);
-    color: var(--fg);
-    font: 500 16px var(--font-body);
-  }
-  select:focus-visible { outline: 3px solid var(--sel); outline-offset: 1px; }
-  .colorrow { display: flex; align-items: center; gap: 10px; }
-  .colorrow select { flex: 1; min-width: 0; }
-  .swatch {
-    flex: none;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.9);
-    background: transparent;
-  }
-  .swatch.none { border-style: dashed; border-color: #4a505c; }
-  .note { margin: 0; color: var(--sel); font-size: 13px; }
-  .dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-  .dlg-actions .spacer { flex: 1; }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .spot, .btn { transition: background-color 0.12s ease; }
-  }
-
-  @media (max-width: 520px) {
-    .meta { text-align: left; }
-    .tools { justify-content: flex-start; }
-    .hint { font-size: 14px; }
-    .bar-actions { width: 100%; }
-    .bar-actions .btn { flex: 1; }
-    .dlg { padding: 18px; }
-    .dlg-actions .btn { flex: 1; }
-    .dlg-actions .spacer { display: none; }
-  }
-</style>
-
-<div class="page">
-  <header class="top">
-    <div>
-      <h1>Möbelix</h1>
-      <p class="hint" id="hint">Kattints egy üres helyre autó felvételéhez. Kattints egy autóra, majd egy másik helyre az áthelyezéshez.</p>
-    </div>
-    <div class="meta">
-      <div class="count" id="count"></div>
-      <div class="status" id="status" role="status" aria-live="polite"></div>
-      <div class="tools">
-        <span class="zlabel">Nagyítás</span>
-        <button type="button" class="btn zbtn" id="zOut" aria-label="Kicsinyítés">−</button>
-        <button type="button" class="btn zbtn" id="zIn" aria-label="Nagyítás">+</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="wrap" id="wrap">
-    <div class="scroller" id="scroller">
-      <div class="board" id="board"></div>
-    </div>
-  </main>
-</div>
-
-<div class="bar" id="bar" hidden>
-  <div class="bar-text">
-    <div class="bar-title" id="barTitle"></div>
-    <div class="bar-hint" id="barHint"></div>
-  </div>
-  <div class="bar-actions">
-    <button type="button" class="btn" id="btnEdit">Szerkesztés</button>
-    <button type="button" class="btn danger" id="btnDelete">Törlés</button>
-    <button type="button" class="btn" id="btnCancel">Mégse</button>
-  </div>
-</div>
-
-<div class="overlay" id="overlay" hidden>
-  <form class="dlg" id="form" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" novalidate>
-    <h2 id="dlgTitle">Autó felvétele</h2>
-    <p class="where" id="dlgWhere"></p>
-
-    <div class="field">
-      <label for="selModel">Autótípus</label>
-      <select id="selModel"></select>
-    </div>
-    <div class="field">
-      <label for="selNum">Szám (1–200)</label>
-      <select id="selNum"></select>
-      <p class="note" id="numNote" hidden></p>
-    </div>
-    <div class="field">
-      <label for="selColor">Szín</label>
-      <div class="colorrow">
-        <span class="swatch none" id="swatch"></span>
-        <select id="selColor"></select>
-      </div>
-    </div>
-
-    <div class="dlg-actions">
-      <button type="submit" class="btn primary" id="btnSave">Mentés</button>
-      <button type="button" class="btn" id="btnClose">Mégse</button>
-      <span class="spacer"></span>
-      <button type="button" class="btn danger" id="btnDlgDelete" hidden>Törlés</button>
-    </div>
-  </form>
-</div>
-
-<script>
 (function () {
+  var firebaseConfig = {
+    apiKey: "AIzaSyDbd4AgDBDP6YWqi3oouQW1x-6E4vYVZ48",
+    authDomain: "mobelix-1f6d6.firebaseapp.com",
+    databaseURL: "https://mobelix-1f6d6-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "mobelix-1f6d6",
+    storageBucket: "mobelix-1f6d6.firebasestorage.app",
+    messagingSenderId: "533725388130",
+    appId: "1:533725388130:web:2357f7bfd93adfbd5a603b"
+  };
+
   var MODELS = ["RAV4", "Corolla", "Corolla Cross", "Yaris", "Yaris Cross", "Urban Cruiser", "CH-R", "CH-R +", "Aygo X", "Camry", "Hilux", "Land Cruiser", "Proace City", "Proace Van", "Proace Max"];
   var COLORS = [
     { key: "feher", name: "Fehér", hex: "#f4f4f1" },
@@ -401,11 +25,9 @@
     { key: "kek", name: "Kék", hex: "#2d6fe6" }
   ];
   var LS_KEY = "mobelix-cars";
-
   var colorByKey = {};
   COLORS.forEach(function (c) { colorByKey[c.key] = c; });
 
-  /* ---------- spot layout ---------- */
   var spots = [];
   var spotById = {};
   var els = {};
@@ -462,7 +84,6 @@
     return s.row + ". sor · " + s.col + ". hely";
   }
 
-  /* ---------- zoom ---------- */
   var scroller = document.getElementById("scroller");
   var zOut = document.getElementById("zOut");
   var zIn = document.getElementById("zIn");
@@ -481,7 +102,6 @@
   zIn.addEventListener("click", function () { if (zi < ZOOMS.length - 1) { zi++; fit(); } });
   window.addEventListener("resize", fit);
 
-  /* ---------- state ---------- */
   var cars = {};
   var selected = null;
 
@@ -501,51 +121,58 @@
     return out;
   }
 
+  var cachedCars = {};
   try {
     var cached = localStorage.getItem(LS_KEY);
-    if (cached) cars = sanitize(JSON.parse(cached));
+    if (cached) cachedCars = sanitize(JSON.parse(cached));
+    cars = cachedCars;
   } catch (e) {}
 
-  /* ---------- painting ---------- */
   var countEl = document.getElementById("count");
   var barEl = document.getElementById("bar");
   var wrapEl = document.getElementById("wrap");
+  var statusEl = document.getElementById("status");
+  var database = null;
+  var carsRef = null;
+  var saving = false;
+  var dirty = false;
+  var readOnly = false;
+  var remoteReady = false;
+  var applyingRemote = false;
+  var saveAgain = false;
 
   function colorName(key) { return colorByKey[key] ? colorByKey[key].name : ""; }
-
-  function carSummary(c) {
-    return c.model + (c.num ? " · " + c.num : "");
-  }
+  function carSummary(c) { return c.model + (c.num ? " · " + c.num : ""); }
 
   function paint() {
     var used = 0;
     spots.forEach(function (s) {
       var el = els[s.id];
-      var c = cars[s.id];
+      var carData = cars[s.id];
       el.textContent = "";
       el.classList.toggle("sel", selected === s.id);
-      if (c) {
+      if (carData) {
         used++;
         var car = document.createElement("div");
-        car.className = "car" + (c.num ? " hasnum" : "");
-        if (c.num) {
+        car.className = "car" + (carData.num ? " hasnum" : "");
+        if (carData.num) {
           var n = document.createElement("div");
           n.className = "num";
-          n.textContent = String(c.num);
+          n.textContent = String(carData.num);
           car.appendChild(n);
         }
         var m = document.createElement("div");
         m.className = "mdl";
-        m.textContent = c.model;
+        m.textContent = carData.model;
         car.appendChild(m);
-        if (c.color) {
+        if (carData.color) {
           var st = document.createElement("div");
           st.className = "stripe";
-          st.style.setProperty("--c", colorByKey[c.color].hex);
+          st.style.setProperty("--c", colorByKey[carData.color].hex);
           car.appendChild(st);
         }
         el.appendChild(car);
-        el.setAttribute("aria-label", spotLabel(s) + ": " + carSummary(c) + (c.color ? ", " + colorName(c.color).toLowerCase() : ""));
+        el.setAttribute("aria-label", spotLabel(s) + ": " + carSummary(carData) + (carData.color ? ", " + colorName(carData.color).toLowerCase() : ""));
       } else {
         el.setAttribute("aria-label", spotLabel(s) + ": üres");
       }
@@ -569,38 +196,14 @@
     }
   }
 
-  /* ---------- saving ---------- */
-  var statusEl = document.getElementById("status");
-  var dbDoc = null;
-  var saving = false;
-  var dirty = false;
-  var readOnly = false;
-  var readOnlyStatus = "";
-
-  function setReadOnly(kind) {
-    readOnly = true;
-    selected = null;
-    wrapEl.classList.add("ro");
-    var hint = document.getElementById("hint");
-    if (kind === "view") {
-      hint.textContent = "Csak megtekintés. A kiosztást a szerkesztők módosíthatják, a változások pár másodpercen belül itt is megjelennek.";
-      readOnlyStatus = "Csak megtekintés";
-    } else if (kind === "signin") {
-      hint.textContent = "A kiosztás megtekintéséhez jelentkezz be a Claude-fiókoddal.";
-      readOnlyStatus = "Nem vagy bejelentkezve";
-    } else {
-      hint.textContent = "A közös kiosztás most nem érhető el. Töltsd újra az oldalt.";
-      readOnlyStatus = "Nincs kapcsolat";
-    }
-    statusEl.classList.remove("error");
-    statusEl.textContent = readOnlyStatus;
-    if (!overlay.hidden) closeDialog();
-    paint();
-  }
-
-  function setStatus(kind) {
-    if (readOnly) { statusEl.textContent = readOnlyStatus; return; }
-    var txt = { saving: "Mentés…", saved: "Mentve", local: "Csak ezen az eszközön tárolva", error: "A mentés nem sikerült" }[kind] || "";
+  function setStatus(kind, detail) {
+    var txt = {
+      connecting: "Kapcsolódás a közös adatbázishoz…",
+      saving: "Mentés…",
+      saved: "Közös adatbázis · Mentve",
+      local: "Helyi mentés – nincs kapcsolat",
+      error: "Hiba: " + (detail || "a mentés nem sikerült")
+    }[kind] || "";
     statusEl.textContent = txt;
     statusEl.classList.toggle("error", kind === "error");
   }
@@ -610,84 +213,91 @@
   }
 
   async function flush() {
-    if (saving) return;
+    if (saving || !database || !carsRef || !remoteReady || readOnly) return;
     saving = true;
     setStatus("saving");
     try {
       while (dirty) {
         dirty = false;
         cacheLocal();
-        if (dbDoc) await dbDoc.set({ cars: JSON.parse(JSON.stringify(cars)) });
+        await set(carsRef, cars);
       }
-      setStatus(dbDoc ? "saved" : "local");
+      setStatus("saved");
     } catch (e) {
-      setStatus("error");
+      dirty = true;
+      setStatus("error", e && e.message ? e.message : "");
     } finally {
       saving = false;
+      if (dirty && !readOnly) {
+        saveAgain = false;
+        flush();
+      }
     }
   }
 
-  var localSeq = 0;
-
   function persist() {
-    localSeq++;
+    if (applyingRemote || readOnly) return;
     dirty = true;
-    flush();
+    cacheLocal();
+    if (remoteReady) flush();
   }
 
-  function applyRemote(snap) {
+  function applyRemoteData(raw) {
     if (saving || dirty) return;
-    if (snap.exists) {
-      var d = snap.data();
-      var next = sanitize(d && d.cars);
-      if (JSON.stringify(next) !== JSON.stringify(cars)) {
-        cars = next;
-        if (selected && !cars[selected]) selected = null;
-        cacheLocal();
-        paint();
-      }
+    var next = sanitize(raw);
+    if (JSON.stringify(next) !== JSON.stringify(cars)) {
+      applyingRemote = true;
+      cars = next;
+      selected = selected && cars[selected] ? selected : null;
+      cacheLocal();
+      paint();
+      applyingRemote = false;
     }
     setStatus("saved");
   }
 
-  function pull() {
-    if (!dbDoc || saving || dirty || document.hidden) return;
-    var seq = localSeq;
-    dbDoc.get().then(function (snap) {
-      if (seq !== localSeq) return;
-      applyRemote(snap);
-    }).catch(function () {});
-  }
-
-  function useLocalOnly() {
-    document.getElementById("hint").textContent =
-      "Kattints egy üres helyre autó felvételéhez, egy autóra az áthelyezéshez. Ez a példány nem kapcsolódik a közös adatbázishoz, a módosítások csak ebben a böngészőben maradnak meg.";
-    setStatus("local");
-  }
-
   async function initDb() {
+    setStatus("connecting");
     try {
-      var db = window.claude && window.claude.use ? await window.claude.use("db") : null;
-      if (!db) { useLocalOnly(); return; }
-      dbDoc = db.doc("lot/mobelix");
-      try {
-        var user = await window.claude.use("user");
-        if (user && (await user.can("data.write")) === false) setReadOnly("view");
-      } catch (e) {}
-      dbDoc.onSnapshot(applyRemote, function () {
-        dbDoc = null;
-        setReadOnly("offline");
+      var app = initializeApp(firebaseConfig);
+      var auth = getAuth(app);
+      database = getDatabase(app);
+      await signInAnonymously(auth);
+      carsRef = ref(database, "lot/mobelix");
+
+      onValue(carsRef, async function (snapshot) {
+        var remoteData = snapshot.val();
+
+        if (!remoteReady) {
+          remoteReady = true;
+          if (remoteData === null) {
+            // Első használatkor a böngészőben korábban elmentett térképet feltöltjük,
+            // ha van ilyen. Ha nincs, üres közös térképpel indulunk.
+            var oldLocalCars = sanitize(cars);
+            if (Object.keys(oldLocalCars).length) {
+              cars = oldLocalCars;
+              dirty = true;
+              cacheLocal();
+              await flush();
+            } else {
+              cars = {};
+              cacheLocal();
+              setStatus("saved");
+            }
+          } else {
+            applyRemoteData(remoteData);
+          }
+          return;
+        }
+        applyRemoteData(remoteData);
+      }, function (error) {
+        setStatus("error", error && error.message ? error.message : "adatbázis-hozzáférés megtagadva");
       });
-      setInterval(pull, 4000);
-      document.addEventListener("visibilitychange", pull);
-      window.addEventListener("focus", pull);
     } catch (e) {
-      dbDoc = null;
-      setReadOnly("offline");
+      setStatus("error", e && e.message ? e.message : "nem sikerült csatlakozni");
     }
   }
 
-  /* ---------- interaction ---------- */
   function onSpot(id) {
     if (readOnly) return;
     if (selected) {
@@ -716,7 +326,6 @@
     persist();
   }
 
-  /* two-step delete (confirm() is not available in the viewer) */
   var armTimers = new WeakMap();
   function disarm(btn) {
     if (!btn) return;
@@ -738,7 +347,6 @@
     if (selected) armedDelete(btnDelete, function () { deleteCar(selected); });
   });
 
-  /* ---------- dialog ---------- */
   var overlay = document.getElementById("overlay");
   var form = document.getElementById("form");
   var selModel = document.getElementById("selModel");
@@ -756,7 +364,6 @@
     o.textContent = text;
     return o;
   }
-
   function usedNumbers(exceptId) {
     var u = {};
     Object.keys(cars).forEach(function (id) {
@@ -764,40 +371,33 @@
     });
     return u;
   }
-
   function updateSwatch() {
-    var c = colorByKey[selColor.value];
-    swatch.classList.toggle("none", !c);
-    swatch.style.background = c ? c.hex : "transparent";
+    var color = colorByKey[selColor.value];
+    swatch.classList.toggle("none", !color);
+    swatch.style.background = color ? color.hex : "transparent";
   }
-
   function updateNumNote() {
     var n = parseInt(selNum.value, 10);
     var used = n ? usedNumbers(dlgSpot)[n] : false;
     numNote.hidden = !used;
     numNote.textContent = used ? "A(z) " + n + ". szám már szerepel a térképen." : "";
   }
-
   function openDialog(id) {
     dlgSpot = id;
     var existing = cars[id];
     lastFocus = document.activeElement;
     document.getElementById("dlgTitle").textContent = existing ? "Autó szerkesztése" : "Autó felvétele";
     document.getElementById("dlgWhere").textContent = spotLabel(spotById[id]);
-
     selModel.textContent = "";
     selModel.appendChild(opt("", "Válassz típust…"));
     MODELS.forEach(function (m) { selModel.appendChild(opt(m, m)); });
-
     selNum.textContent = "";
     selNum.appendChild(opt("", "Nincs szám"));
     var used = usedNumbers(id);
     for (var i = 1; i <= 200; i++) selNum.appendChild(opt(String(i), used[i] ? i + " · használatban" : String(i)));
-
     selColor.textContent = "";
     selColor.appendChild(opt("", "Nincs megadva"));
-    COLORS.forEach(function (c) { selColor.appendChild(opt(c.key, c.name)); });
-
+    COLORS.forEach(function (color) { selColor.appendChild(opt(color.key, color.name)); });
     selModel.value = existing ? existing.model : "";
     selNum.value = existing && existing.num ? String(existing.num) : "";
     selColor.value = existing ? existing.color : "";
@@ -808,7 +408,6 @@
     overlay.hidden = false;
     selModel.focus();
   }
-
   function closeDialog() {
     overlay.hidden = true;
     dlgSpot = null;
@@ -818,7 +417,6 @@
 
   selColor.addEventListener("change", updateSwatch);
   selNum.addEventListener("change", updateNumNote);
-
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (!selModel.value) {
@@ -838,14 +436,12 @@
     paint();
     persist();
   });
-
   document.getElementById("btnClose").addEventListener("click", closeDialog);
   btnDlgDelete.addEventListener("click", function () {
     var id = dlgSpot;
     armedDelete(btnDlgDelete, function () { closeDialog(); deleteCar(id); });
   });
   overlay.addEventListener("mousedown", function (ev) { if (ev.target === overlay) closeDialog(); });
-
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     if (!overlay.hidden) closeDialog();
@@ -857,5 +453,3 @@
   initDb();
 })();
 </script>
-</body>
-</html>
